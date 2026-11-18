@@ -1,0 +1,51 @@
+.auth-entry-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.auth-entry-actions .button {
+    white-space: nowrap;
+    min-height: 39px;
+}
+
+.profile-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-border);
+    overflow-wrap: anywhere;
+}
+
+.profile-identity b { font-size: 12px; font-weight: 600; }
+.profile-identity span { font-size: 10px; color: var(--color-muted); }
+.profile-popover .logout-button { border-top: 1px solid var(--color-surface-soft); }
+.auth-form input:focus-visible { border-color: var(--color-muted); box-shadow: 0 0 0 3px var(--color-surface-soft); }
+.auth-form > .form-error { color: var(--color-danger); margin-bottom: 0; }
+.auth-form button:disabled, .profile-popover button:disabled { cursor: wait; opacity: .65; }
+
+.demo-access {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--color-border);
+    font-size: 11px;
+    color: var(--color-muted);
+}
+
+.demo-access summary { cursor: pointer; }
+.demo-access p { line-height: 2; margin-top: 12px; overflow-wrap: anywhere; }
+.demo-access b { color: var(--color-text); font-weight: 500; }
+
+@media (max-width: 760px) {
+    .topbar-guest .breadcrumb > span, .topbar-guest .breadcrumb > svg { display: none; }
+    .auth-entry-actions { gap: 7px; }
+    .auth-entry-actions .button { padding: 9px 12px; font-size: 11px; min-height: 36px; }
+}
+
+@media (max-width: 360px) {
+    .topbar-guest { padding: 0 14px; gap: 8px; }
+    .topbar-guest .breadcrumb { gap: 4px; font-size: 10px; }
+    .auth-entry-actions .button { padding: 9px 10px; }
+}

@@ -4,11 +4,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{AuthController, DashboardController, ReservationController, SubscriptionController, TicketController};
 
 Route::get('/', [DashboardController::class, 'index'])->name('home');
-Route::prefix('api')->middleware('throttle:120,1')->group(function () {
+Route::prefix('api')->middleware('throttle:120,1,api:')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'data']);
     Route::get('/sessions/{session}/seats', [DashboardController::class, 'seats']);
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1,auth-login:');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,auth-register:');
     Route::middleware('auth')->group(function () {
         Route::post('/snacks/quote', [\App\Http\Controllers\ConcessionController::class, 'quote']);
         Route::post('/logout', [AuthController::class, 'logout']);

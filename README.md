@@ -64,16 +64,18 @@ Para desenvolver com HMR, execute `npm run dev` em vez do build. O `.env.example
 
 ## Explorar a demonstração
 
-Com `APP_ENV=local` e `CINEMA_DEMO=true`, a página inicial entra automaticamente na conta de Ana. Você pode resgatar um ingresso com o saldo demonstrativo, abrir seu QR Code, pesquisar filmes, selecionar sessões e navegar pelos planos sem chaves de pagamento.
+A página inicial permite explorar os filmes e planos sem entrar em uma conta. Use **Entrar** no cabeçalho para acessar sua conta ou **Criar conta** para cadastrar nome, e-mail e senha (mínimo de 8 caracteres, com confirmação). O cadastro autentica o cliente e apresenta os planos; os créditos são liberados após o pagamento da assinatura. A sessão é mantida ao atualizar a página.
+
+Com `APP_ENV=local` e `CINEMA_DEMO=true`, o seeder disponibiliza estas contas. Entre explicitamente para resgatar ingressos com o saldo demonstrativo, abrir QR Codes e testar reservas sem chaves de pagamento:
 
 | Conta | E-mail | Senha |
 | --- | --- | --- |
 | Assinante Cineasta | `ana@ingressou.test` | `cinema123` |
 | Atendente / Catraca | `atendente@ingressou.test` | `cinema123` |
 
-Para trocar de conta, abra o menu do avatar e escolha **Trocar de conta**. O login de atendente habilita **Atendente / Catraca**. A conta demonstrativa não representa uma assinatura no Stripe; ela usa o identificador local `demo_ana`. O botão de sair retorna à conta demonstrativa enquanto o login automático estiver habilitado.
+Abra o menu do avatar para **Sair** ou **Trocar de conta**. Sair invalida a sessão e retorna à página pública; atualizar a página mantém você desconectado, inclusive na demonstração. O login de atendente habilita **Atendente / Catraca**. A conta demonstrativa não representa uma assinatura no Stripe; ela usa o identificador local `demo_ana`.
 
-Para testar um ciclo real no Stripe Test Mode, desative `CINEMA_DEMO`, cadastre uma **nova conta** na interface e assine um plano. Os usuários de exemplo só são criados pelo seeder em `local`/`testing`. O catálogo é fictício, usa sessões relativas à data do seed e pode ser renovado com `php artisan db:seed`.
+Para testar um ciclo real no Stripe Test Mode, cadastre uma **nova conta** na interface e assine um plano com as chaves de teste configuradas. Os usuários de exemplo só são criados pelo seeder em `local`/`testing`. O catálogo é fictício, usa sessões relativas à data do seed e pode ser renovado com `php artisan db:seed`.
 
 ## Planos e regras do domínio
 
@@ -284,7 +286,7 @@ Tabelas: `users`, `subscriptions`, `ticket_wallets`, `movies`, `rooms`, `session
 | POST | `/api/snacks/quote` | Calcular desconto da bomboniere, exclusivo de atendente |
 | POST | `/api/stripe/webhook` | Receber eventos assinados |
 
-As rotas de conta exigem autenticação, verificam propriedade dos pedidos e aplicam CSRF. O helper Vue atualiza o token após login/cadastro. Login e cadastro têm rate limit próprio; as demais rotas têm limite geral. Não há tokens administrativos ou promoção de usuário via cadastro.
+As rotas de conta exigem autenticação, verificam propriedade dos pedidos e aplicam CSRF. O helper Vue atualiza o token após login, cadastro e logout. Login e cadastro têm rate limit próprio; as demais rotas têm limite geral. E-mails são normalizados para minúsculas e senhas são armazenadas com hash. O cadastro não concede privilégios de atendente nem créditos de assinatura.
 
 ## Verificação
 
@@ -294,9 +296,9 @@ npm run types:check
 npm run build
 ```
 
-Os testes usam SQLite em memória e mocks HTTP/fila: não precisam de Stripe, Redis ou rede. Cobrem disputa de assento, TTL, saldo, pedido misto, inadimplência, permissões de plano, resgate diário VIP, renovação e acúmulo, proration, cupons, assinatura do webhook, propriedade de pedido, QR e pagamento tardio.
+Os testes usam SQLite em memória e mocks HTTP/fila: não precisam de Stripe, Redis ou rede. Cobrem cadastro, login, validação de credenciais, e-mail duplicado, logout, CSRF, limites de tentativas, disputa de assento, TTL, saldo, pedido misto, inadimplência, permissões de plano, resgate diário VIP, renovação e acúmulo, proration, cupons, assinatura do webhook, propriedade de pedido, QR e pagamento tardio.
 
-Há também uma verificação de navegador sem dependências adicionais: com o servidor local e os dados de demonstração disponíveis, execute `node scripts/browser-smoke.mjs`. O script usa Chrome headless via CDP; defina `CHROME_PATH` se ele não estiver no caminho padrão do Windows e `APP_TEST_URL` para outra URL. Verifica navegação, carrosséis, reserva/liberação, QR, planos, mobile, login/CSRF e atendimento. As capturas ficam em `storage/app/qa`. O navegador é encerrado ao final.
+Há também uma verificação de navegador sem dependências adicionais: com o servidor local e os dados de demonstração disponíveis, execute `node scripts/browser-smoke.mjs`. O script usa Chrome headless via CDP; defina `CHROME_PATH` se ele não estiver no caminho padrão do Windows e `APP_TEST_URL` para outra URL. Verifica login, senha incorreta, cadastro, confirmação de senha, persistência da sessão, logout, navegação, carrosséis, reserva/liberação, QR, planos, mobile e a tela de atendimento. Ele cria uma conta de teste com e-mail único no banco local. As capturas ficam em `storage/app/qa`. O navegador é encerrado ao final.
 
 O teste automatizado de negócio não substitui a validação ponta a ponta com Stripe CLI e Test Clocks na sua conta. As chaves ficam fora do repositório; sem elas, o catálogo e resgates de demonstração funcionam, e ações financeiras informam a configuração necessária.
 

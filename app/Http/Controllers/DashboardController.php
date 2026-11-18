@@ -7,8 +7,6 @@ use App\Models\CinemaSession;
 use App\Models\Movie;
 use App\Models\Order;
 use App\Models\Ticket;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -16,14 +14,6 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        if (! $request->user() && app()->environment('local') && config('cinema.demo')) {
-            $demo = User::where('email', 'ana@ingressou.test')->first();
-            if ($demo) {
-                Auth::login($demo);
-                $request->session()->regenerate();
-            }
-        }
-
         return Inertia::render('Ingressou', ['initial' => $this->data($request)]);
     }
 
