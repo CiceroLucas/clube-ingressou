@@ -4,7 +4,7 @@ Um clube de assinaturas de cinema com Laravel 13, Vue 3, TypeScript, SQLite e Re
 
 Interface em português, responsiva, com catálogo, busca, filtros, carteira, ingressos digitais, assinatura e benefícios. O Vue consome endpoints JSON da API Laravel; o Inertia entrega a página inicial e a sessão autenticada.
 
-A interface usa ícones de `@lucide/vue`, com importação apenas dos componentes utilizados, e a fonte Bricolage Grotesque. O tema claro usa a paleta neutra definida em `resources/css/theme.css`.
+A visão geral usa Embla Carousel nos destaques e na faixa de filmes, com navegação por setas, teclado e gestos. Os ícones da interface vêm de `@lucide/vue`, com importação apenas dos componentes utilizados. O tema claro e a fonte Bricolage Grotesque são compartilhados por todas as telas.
 
 ## Começar com Docker Compose
 
@@ -296,6 +296,7 @@ npm run build
 
 Os testes usam SQLite em memória e mocks HTTP/fila: não precisam de Stripe, Redis ou rede. Cobrem disputa de assento, TTL, saldo, pedido misto, inadimplência, permissões de plano, resgate diário VIP, renovação e acúmulo, proration, cupons, assinatura do webhook, propriedade de pedido, QR e pagamento tardio.
 
+Há também uma verificação de navegador sem dependências adicionais: com o servidor local e os dados de demonstração disponíveis, execute `node scripts/browser-smoke.mjs`. O script usa Chrome headless via CDP; defina `CHROME_PATH` se ele não estiver no caminho padrão do Windows e `APP_TEST_URL` para outra URL. Verifica navegação, carrosséis, reserva/liberação, QR, planos, mobile, login/CSRF e atendimento. As capturas ficam em `storage/app/qa`. O navegador é encerrado ao final.
 
 O teste automatizado de negócio não substitui a validação ponta a ponta com Stripe CLI e Test Clocks na sua conta. As chaves ficam fora do repositório; sem elas, o catálogo e resgates de demonstração funcionam, e ações financeiras informam a configuração necessária.
 
