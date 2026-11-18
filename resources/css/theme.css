@@ -1,0 +1,18 @@
+:root {
+    color-scheme: light;
+
+    /* Paleta do tema claro. */
+    --color-surface: #FFFFFF;
+    --color-canvas: #F4F6F8;
+    --color-surface-soft: #E6EBF1;
+    --color-border: #D7DEE8;
+    --color-control: #C7D0DB;
+
+    /* Contraste de leitura e estados funcionais. */
+    --color-ink: #243244;
+    --color-text: #465568;
+    --color-muted: #5F6F82;
+    --color-success: #2F6B46;
+    --color-warning: #845D2A;
+    --color-danger: #9C3E52;
+}
