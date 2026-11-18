@@ -235,7 +235,7 @@ O scheduler e cada nova tentativa de reserva limpam bloqueios vencidos. Se o wor
 
 `ConfirmOrder` gera um token aleatório, armazena SHA-256 em `qr_code_hash` e o conteúdo original com o cast `encrypted` do Laravel. O Vue gera o QR localmente com `qrcode`, sem enviar o token a serviços de imagem. Apenas o titular recebe o conteúdo no endpoint autenticado. A unicidade de `session_seat_id` impede emissão dupla para uma poltrona.
 
-Na tela do atendente, selecione a sessão e use um scanner USB que digita o conteúdo do QR ou cole o token. O formulário aceita scanners de teclado; captura pela câmera não está incluída. A API verifica permissão de atendente, sessão, poltrona ocupada, assinatura ativa, horário e ausência de check-in anterior. A janela de entrada começa 1 hora antes da sessão e termina ao final do filme. A atualização é atômica; o segundo uso recebe HTTP 409.
+Na tela do atendente, basta ler o QR Code com um scanner USB configurado para finalizar com Enter, ou colar seu conteúdo no campo. O campo recebe foco automaticamente e fica pronto para a próxima leitura após cada tentativa. Não há seleção de sessão: `POST /api/tickets/check-in` recebe apenas `{ "qr": "ingressou:…" }`, identifica o ingresso pelo hash e obtém sua sessão e poltrona no banco. Ao autorizar, a tela exibe filme, sala, horário e poltrona. O formulário aceita scanners de teclado; captura pela câmera não está incluída. A API verifica permissão de atendente, poltrona ocupada, assinatura ativa, horário da sessão identificada e ausência de check-in anterior. A janela de entrada começa 1 hora antes da sessão e termina ao final do filme. A atualização é atômica; o segundo uso recebe HTTP 409.
 
 ## Organização do código
 

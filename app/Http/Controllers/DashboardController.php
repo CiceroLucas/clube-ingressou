@@ -31,7 +31,6 @@ class DashboardController extends Controller
             'tickets' => $user ? Ticket::with('seat.session.movie', 'seat.session.room')->where('user_id', $user->id)->latest()->get() : [],
             'coupons' => $user?->subscription?->usable() && $user->subscription->plan()['combo'] ? BenefitCoupon::where('user_id', $user->id)->whereNull('redeemed_at')->where('expires_at', '>', now())->get() : [],
             'pending_orders' => $user ? Order::where('user_id', $user->id)->where('status', 'pending')->where('expires_at', '>', now())->get(['id', 'expires_at', 'amount']) : [],
-            'gate_sessions' => $user?->is_staff ? CinemaSession::with('movie', 'room')->whereBetween('starts_at', [now()->subHours(4), now()->addDays(6)])->orderBy('starts_at')->get() : [],
             'demo' => app()->environment('local') && config('cinema.demo'),
             'stripe_ready' => str_starts_with((string) config('cinema.stripe.secret'), 'sk_test_'),
             'server_time' => now()->toIso8601String(),

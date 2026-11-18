@@ -33,7 +33,7 @@ class AuthTest extends TestCase
         $this->getJson('/api/dashboard')->assertOk()
             ->assertJsonPath('user', null)->assertJsonPath('wallet', null)
             ->assertJsonPath('subscription', null)->assertJsonPath('tickets', [])
-            ->assertJsonPath('coupons', [])->assertJsonPath('gate_sessions', []);
+            ->assertJsonPath('coupons', [])->assertJsonMissingPath('gate_sessions');
         $this->assertGuest();
     }
 

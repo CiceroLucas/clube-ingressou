@@ -120,6 +120,16 @@ try {
     await evaluate(`document.querySelector('button[aria-label="Abrir menu"]').click()`);
     await clickText('Atendente / Catraca');
     await until('document.querySelectorAll(".gate-panel").length === 3', 'catraca e bomboniere');
+    if (await evaluate('!!document.querySelector(".ticket-scanner select")')) throw new Error('A catraca não deve exigir seleção de sessão.');
+    await until('document.activeElement?.id === "ticket-qr"', 'leitor recebe foco automaticamente');
+    await evaluate(`(() => { const input = document.getElementById('ticket-qr'); input.value = 'ingressou:qr-invalido'; input.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    await until('!document.querySelector(".ticket-scanner button").disabled', 'QR recebido pelo leitor');
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13 });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await until('document.querySelector(".ticket-scanner .form-error")?.textContent.includes("Ingresso não encontrado") && document.activeElement?.id === "ticket-qr" && !document.getElementById("ticket-qr").value', 'scanner envia apenas o QR e prepara a próxima leitura');
+    await evaluate(`(() => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', 'ingressou:qr-invalido-colado'); document.getElementById('ticket-qr').dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })); })()`);
+    await until('!document.querySelector(".ticket-scanner").getAttribute("aria-busy").includes("true") && document.querySelector(".ticket-scanner .form-error")?.textContent.includes("Ingresso não encontrado") && document.activeElement?.id === "ticket-qr"', 'colar QR envia automaticamente sem escolher sessão');
+    await screenshot('gate.png');
     await evaluate(`(() => { const form = document.querySelectorAll('.gate-panel')[2]; const email = form.querySelector('input[type="email"]'); email.value = 'ana@ingressou.test'; email.dispatchEvent(new Event('input', { bubbles: true })); form.requestSubmit(); })()`);
     await until('document.querySelector(".concession-result")?.textContent.includes("25,00")', 'POST autenticado após renovação de CSRF');
     await logout();

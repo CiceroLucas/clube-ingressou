@@ -8,12 +8,12 @@ use App\Support\CinemaTransaction;
 
 class CheckInTicket
 {
-    public function execute(string $payload, int $sessionId): Ticket
+    public function execute(string $payload): Ticket
     {
-        return CinemaTransaction::run(function () use ($payload, $sessionId) {
-            $ticket = Ticket::where('qr_code_hash', hash('sha256', $payload))->lockForUpdate()->first();
+        return CinemaTransaction::run(function () use ($payload) {
+            $ticket = Ticket::with('seat.session.movie', 'seat.session.room')
+                ->where('qr_code_hash', hash('sha256', $payload))->lockForUpdate()->first();
             abort_unless($ticket, 404, 'Ingresso não encontrado.');
-            abort_unless($ticket->seat->session_id === $sessionId, 422, 'Este ingresso pertence a outra sessão.');
             abort_unless($ticket->seat->status === 'occupied', 422, 'Poltrona inválida.');
             abort_unless(Subscription::where('user_id', $ticket->user_id)->first()?->usable(), 403, 'A assinatura do titular não está ativa.');
             abort_if($ticket->checked_in_at, 409, 'Ingresso já utilizado.');

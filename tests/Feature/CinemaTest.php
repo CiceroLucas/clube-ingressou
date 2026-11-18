@@ -131,12 +131,78 @@ class CinemaTest extends TestCase
         $ticket = Ticket::firstOrFail();
         $this->assertNotSame($ticket->qr_payload, $ticket->getRawOriginal('qr_payload'));
         $this->assertSame(hash('sha256', $ticket->qr_payload), $ticket->qr_code_hash);
-        $payload = ['qr' => $ticket->qr_payload, 'session_id' => $this->screening->id];
+        $payload = ['qr' => $ticket->qr_payload];
         $this->postJson('/api/tickets/check-in', $payload)->assertForbidden();
         $staff = User::factory()->create();
         $staff->forceFill(['is_staff' => true])->save();
-        $this->actingAs($staff)->postJson('/api/tickets/check-in', $payload)->assertOk()->assertJsonPath('seat', 'D1');
+        $this->actingAs($staff)->postJson('/api/tickets/check-in', $payload)->assertOk()
+            ->assertJsonPath('seat', 'D1')->assertJsonPath('session.id', $this->screening->id)
+            ->assertJsonPath('session.movie', 'Teste')->assertJsonPath('session.room', 'Sala teste')
+            ->assertJsonPath('session.format', '2D')->assertJsonStructure(['checked_in_at', 'session' => ['starts_at']]);
         $this->postJson('/api/tickets/check-in', $payload)->assertStatus(409);
+    }
+
+    public function test_check_in_identifies_the_session_from_the_qr_and_ignores_a_submitted_session(): void
+    {
+        $this->order();
+        $ticket = Ticket::firstOrFail();
+        $otherSession = $this->screening->replicate();
+        $otherSession->starts_at = now()->addDays(2);
+        $otherSession->save();
+        $staff = User::factory()->create();
+        $staff->forceFill(['is_staff' => true])->save();
+
+        $this->actingAs($staff)->postJson('/api/tickets/check-in', [
+            'qr' => $ticket->qr_payload, 'session_id' => $otherSession->id,
+        ])->assertOk()->assertJsonPath('session.id', $this->screening->id)->assertJsonPath('seat', 'D1');
+        $this->assertNotNull($ticket->fresh()->checked_in_at);
+    }
+
+    public function test_check_in_requires_staff_and_a_known_qr(): void
+    {
+        $this->postJson('/api/tickets/check-in', ['qr' => 'unknown'])->assertUnauthorized();
+        $staff = User::factory()->create();
+        $staff->forceFill(['is_staff' => true])->save();
+
+        $this->actingAs($staff)->postJson('/api/tickets/check-in', [])
+            ->assertUnprocessable()->assertJsonValidationErrors('qr');
+        $this->postJson('/api/tickets/check-in', ['qr' => 'unknown'])->assertNotFound();
+    }
+
+    public function test_check_in_validates_the_time_window_of_the_session_identified_by_qr(): void
+    {
+        $this->order();
+        $ticket = Ticket::firstOrFail();
+        $staff = User::factory()->create();
+        $staff->forceFill(['is_staff' => true])->save();
+        $this->actingAs($staff);
+
+        foreach ([now()->addHours(2), now()->subMinutes(121)] as $startsAt) {
+            $this->screening->update(['starts_at' => $startsAt]);
+            $this->postJson('/api/tickets/check-in', ['qr' => $ticket->qr_payload])->assertUnprocessable();
+            $this->assertNull($ticket->fresh()->checked_in_at);
+        }
+
+        $this->screening->update(['starts_at' => now()->addMinutes(30)]);
+        $this->postJson('/api/tickets/check-in', ['qr' => $ticket->qr_payload])->assertOk();
+    }
+
+    public function test_qr_alone_does_not_bypass_subscription_or_seat_validation(): void
+    {
+        $this->order();
+        $ticket = Ticket::firstOrFail();
+        $staff = User::factory()->create();
+        $staff->forceFill(['is_staff' => true])->save();
+        $this->actingAs($staff);
+
+        $this->member->subscription()->update(['status' => 'past_due']);
+        $this->postJson('/api/tickets/check-in', ['qr' => $ticket->qr_payload])->assertForbidden();
+        $this->assertNull($ticket->fresh()->checked_in_at);
+
+        $this->member->subscription()->update(['status' => 'active']);
+        $ticket->seat()->update(['status' => 'available']);
+        $this->postJson('/api/tickets/check-in', ['qr' => $ticket->qr_payload])->assertUnprocessable();
+        $this->assertNull($ticket->fresh()->checked_in_at);
     }
 
     public function test_imax_limits_one_subscription_redemption_per_screening_day(): void

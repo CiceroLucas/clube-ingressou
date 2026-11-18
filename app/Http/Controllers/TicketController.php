@@ -12,10 +12,22 @@ class TicketController extends Controller
     public function checkIn(Request $request, CheckInTicket $action): array
     {
         abort_unless($request->user()->is_staff, 403, 'Acesso exclusivo para atendentes.');
-        $data = $request->validate(['qr' => 'required|string|max:200', 'session_id' => 'required|integer|exists:sessions,id']);
-        $ticket = $action->execute($data['qr'], $data['session_id']);
+        $data = $request->validate(['qr' => 'required|string|max:200']);
+        $ticket = $action->execute(trim($data['qr']));
+        $session = $ticket->seat->session;
 
-        return ['message' => 'Entrada autorizada.', 'seat' => $ticket->seat->label, 'checked_in_at' => $ticket->checked_in_at];
+        return [
+            'message' => 'Entrada autorizada.',
+            'seat' => $ticket->seat->label,
+            'checked_in_at' => $ticket->checked_in_at,
+            'session' => [
+                'id' => $session->id,
+                'movie' => $session->movie->title,
+                'room' => $session->room->name,
+                'starts_at' => $session->starts_at,
+                'format' => $session->format,
+            ],
+        ];
     }
 
     public function redeemCoupon(Request $request): array
