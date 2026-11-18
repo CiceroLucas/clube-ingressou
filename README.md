@@ -6,6 +6,72 @@ Interface em português, responsiva, com catálogo, busca, filtros, carteira, in
 
 A visão geral usa Embla Carousel nos destaques e na faixa de filmes, com navegação por setas, teclado e gestos. Os ícones da interface vêm de `@lucide/vue`, com importação apenas dos componentes utilizados. O tema claro e a fonte Bricolage Grotesque são compartilhados por todas as telas.
 
+## Telas
+
+Capturas da aplicação em execução com os dados de demonstração.
+
+**Visão geral do assinante**
+
+![Visão geral com carrossel de destaques, saldo de ingressos, assinatura e filmes em cartaz](docs/screenshots/desktop.webp)
+
+<details>
+<summary>Catálogo, reserva de assentos e ingressos</summary>
+
+**Filmes em cartaz**
+
+![Catálogo de filmes com busca e filtros de gênero e formato](docs/screenshots/catalog.webp)
+
+**Reserva de assentos**
+
+![Mapa da sala com seleção de poltrona e contagem do bloqueio temporário](docs/screenshots/seats.webp)
+
+**Meus ingressos**
+
+![Lista de ingressos do assinante com filme, sessão, sala e poltrona](docs/screenshots/tickets.webp)
+
+**Ingresso digital**
+
+![Ingresso digital com QR Code, filme, horário, sala e poltrona](docs/screenshots/ticket.webp)
+
+</details>
+
+<details>
+<summary>Planos e benefícios</summary>
+
+**Minha assinatura**
+
+![Assinatura atual e comparação entre os planos Pipoca, Cineasta e IMAX VIP](docs/screenshots/plans.webp)
+
+**Meus benefícios**
+
+![Benefícios de acompanhante, acúmulo de créditos, combo mensal e assentos especiais](docs/screenshots/benefits.webp)
+
+</details>
+
+<details>
+<summary>Login, cadastro e versão móvel</summary>
+
+**Entrar**
+
+![Formulário de login com e-mail e senha](docs/screenshots/login.webp)
+
+**Criar conta**
+
+![Formulário de cadastro com nome, e-mail, senha e confirmação](docs/screenshots/register.webp)
+
+**Visão geral no celular**
+
+<img src="docs/screenshots/mobile.webp" alt="Visão geral em tela móvel com navegação recolhida e carrosséis responsivos" width="320" />
+
+</details>
+
+<details>
+<summary>Atendimento e leitura do QR Code</summary>
+
+![Tela de atendimento com leitura de QR Code sem selecionar sessão, resgate de combo e consulta da bomboniere](docs/screenshots/gate.webp)
+
+</details>
+
 ## Começar com Docker Compose
 
 Requisitos: Docker Engine ou Docker Desktop com Compose v2. As portas 8000 e, na instalação nativa, 5173 devem estar livres.
@@ -299,6 +365,14 @@ npm run build
 Os testes usam SQLite em memória e mocks HTTP/fila: não precisam de Stripe, Redis ou rede. Cobrem cadastro, login, validação de credenciais, e-mail duplicado, logout, CSRF, limites de tentativas, disputa de assento, TTL, saldo, pedido misto, inadimplência, permissões de plano, resgate diário VIP, renovação e acúmulo, proration, cupons, assinatura do webhook, propriedade de pedido, QR e pagamento tardio.
 
 Há também uma verificação de navegador sem dependências adicionais: com o servidor local e os dados de demonstração disponíveis, execute `node scripts/browser-smoke.mjs`. O script usa Chrome headless via CDP; defina `CHROME_PATH` se ele não estiver no caminho padrão do Windows e `APP_TEST_URL` para outra URL. Verifica login, senha incorreta, cadastro, confirmação de senha, persistência da sessão, logout, navegação, carrosséis, reserva/liberação, QR, planos, mobile e a tela de atendimento. Ele cria uma conta de teste com e-mail único no banco local. As capturas ficam em `storage/app/qa`. O navegador é encerrado ao final.
+
+Para atualizar as imagens deste README, mantenha o servidor local em execução e use:
+
+```bash
+node scripts/browser-smoke.mjs --docs
+```
+
+Esse modo executa a mesma verificação e grava as capturas em WebP em `docs/screenshots`, com fontes e imagens carregadas e sem avisos transitórios. O perfil do navegador continua em `storage/app/qa`, fora do versionamento. Inclua as imagens atualizadas junto com as alterações da interface.
 
 O teste automatizado de negócio não substitui a validação ponta a ponta com Stripe CLI e Test Clocks na sua conta. As chaves ficam fora do repositório; sem elas, o catálogo e resgates de demonstração funcionam, e ações financeiras informam a configuração necessária.
 

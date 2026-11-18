@@ -5,10 +5,12 @@ import { resolve } from 'node:path';
 
 const executable = process.env.CHROME_PATH ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const base = process.env.APP_TEST_URL ?? 'http://127.0.0.1:8000';
-const output = resolve('storage/app/qa');
+const documentation = process.argv.includes('--docs');
+const output = resolve(documentation ? 'docs/screenshots' : 'storage/app/qa');
+const documentationScreens = new Set(['desktop.png', 'catalog.png', 'seats.png', 'tickets.png', 'ticket.png', 'plans.png', 'benefits.png', 'gate.png', 'login.png', 'register.png', 'mobile.png']);
 await mkdir(output, { recursive: true });
 if (!existsSync(executable)) throw new Error('Defina CHROME_PATH com o caminho do Chrome ou Chromium.');
-const browser = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${resolve(output, 'profile')}`, 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+const browser = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${resolve('storage/app/qa/profile')}`, 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
 let socket;
 try {
     const endpoint = await new Promise((accept, reject) => {
@@ -41,7 +43,25 @@ try {
     await call('Runtime.enable');
     const evaluate = async expression => { const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text); return result.result.value; };
     const until = async (expression, label) => { for (let attempt = 0; attempt < 60; attempt++) { if (await evaluate(expression)) return; await new Promise(accept => setTimeout(accept, 200)); } const details = await evaluate('document.querySelector(".form-error")?.textContent ?? document.body.innerText.slice(-1200)'); throw new Error(`Falhou: ${label}. ${details}`); };
-    const screenshot = async name => { const result = await call('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }); await writeFile(resolve(output, name), Buffer.from(result.data, 'base64')); };
+    const screenshot = async name => {
+        if (documentation && !documentationScreens.has(name)) return;
+        const viewport = await evaluate('({ width: innerWidth, height: innerHeight })');
+        const desktop = documentation && name !== 'mobile.png' && viewport.width < 760;
+        if (desktop) await call('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+        try {
+            if (documentation) {
+                await evaluate(`(() => { const style = document.createElement('style'); style.id = 'documentation-capture'; style.textContent = '.toast-message { visibility: hidden !important; }'; document.head.append(style); window.scrollTo(0, 0); })()`);
+                await evaluate('document.fonts.ready');
+                await until('[...document.images].every(image => image.complete && image.naturalWidth > 0)', 'imagens prontas para captura');
+                await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+            }
+            const result = await call('Page.captureScreenshot', { format: documentation ? 'webp' : 'png', ...(documentation ? { quality: 90 } : {}), captureBeyondViewport: true });
+            await writeFile(resolve(output, documentation ? name.replace(/\.png$/, '.webp') : name), Buffer.from(result.data, 'base64'));
+        } finally {
+            if (documentation) await evaluate('document.getElementById("documentation-capture")?.remove()');
+            if (desktop) await call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1, mobile: true });
+        }
+    };
     const clickText = text => evaluate(`(() => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(${JSON.stringify(text)})); if (!button) throw new Error('Botão não encontrado'); button.click(); })()`);
     const submitAuth = values => evaluate(`(() => { for (const [name, value] of Object.entries(${JSON.stringify(values)})) { const input = document.getElementById('auth-' + name); if (!input) throw new Error('Campo ausente: ' + name); input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); } document.querySelector('.auth-form').requestSubmit(); })()`);
     const logout = async () => {
@@ -82,6 +102,7 @@ try {
     await until(`document.querySelector('button[aria-label="Filmes anteriores"]').disabled`, 'faixa de filmes retorna');
     await clickText('Ver todos os filmes');
     await until('!!document.querySelector(".catalog-heading")', 'catálogo');
+    await screenshot('catalog.png');
     await evaluate('document.querySelector(".movie-card").click()');
     await until('document.querySelectorAll(".seat").length === 72', 'mapa de poltronas');
     await evaluate(`document.querySelector('button[aria-label^="Poltrona A1,"]').click()`);
@@ -92,6 +113,7 @@ try {
     await until('!document.querySelector(".modal")', 'liberação da reserva');
     await clickText('Meus ingressos');
     await until('!!document.querySelector(".ticket-list-card")', 'ingressos');
+    await screenshot('tickets.png');
     await clickText('Ver ingresso');
     await until('document.querySelector(".qr-image")?.src.startsWith("data:image/png")', 'QR Code local');
     await screenshot('ticket.png');
@@ -112,6 +134,7 @@ try {
     await until('document.querySelector(".sidebar").classList.contains("open")', 'menu mobile');
     await clickText('Meus benefícios');
     await until('document.querySelectorAll(".benefit-card").length === 5 && !document.querySelector(".sidebar.open")', 'benefícios no celular');
+    await screenshot('benefits.png');
     await evaluate('document.querySelector(".profile-button").click()');
     await clickText('Trocar de conta');
     await until('!!document.querySelector(".auth-form")', 'formulário de login');
@@ -122,6 +145,7 @@ try {
     await until('document.querySelectorAll(".gate-panel").length === 3', 'catraca e bomboniere');
     if (await evaluate('!!document.querySelector(".ticket-scanner select")')) throw new Error('A catraca não deve exigir seleção de sessão.');
     await until('document.activeElement?.id === "ticket-qr"', 'leitor recebe foco automaticamente');
+    if (documentation) await screenshot('gate.png');
     await evaluate(`(() => { const input = document.getElementById('ticket-qr'); input.value = 'ingressou:qr-invalido'; input.dispatchEvent(new Event('input', { bubbles: true })); })()`);
     await until('!document.querySelector(".ticket-scanner button").disabled', 'QR recebido pelo leitor');
     await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13 });
@@ -129,7 +153,7 @@ try {
     await until('document.querySelector(".ticket-scanner .form-error")?.textContent.includes("Ingresso não encontrado") && document.activeElement?.id === "ticket-qr" && !document.getElementById("ticket-qr").value', 'scanner envia apenas o QR e prepara a próxima leitura');
     await evaluate(`(() => { const clipboardData = new DataTransfer(); clipboardData.setData('text/plain', 'ingressou:qr-invalido-colado'); document.getElementById('ticket-qr').dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })); })()`);
     await until('!document.querySelector(".ticket-scanner").getAttribute("aria-busy").includes("true") && document.querySelector(".ticket-scanner .form-error")?.textContent.includes("Ingresso não encontrado") && document.activeElement?.id === "ticket-qr"', 'colar QR envia automaticamente sem escolher sessão');
-    await screenshot('gate.png');
+    if (!documentation) await screenshot('gate.png');
     await evaluate(`(() => { const form = document.querySelectorAll('.gate-panel')[2]; const email = form.querySelector('input[type="email"]'); email.value = 'ana@ingressou.test'; email.dispatchEvent(new Event('input', { bubbles: true })); form.requestSubmit(); })()`);
     await until('document.querySelector(".concession-result")?.textContent.includes("25,00")', 'POST autenticado após renovação de CSRF');
     await logout();
