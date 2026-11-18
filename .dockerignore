@@ -1,0 +1,14 @@
+node_modules
+vendor
+.git
+.env
+.env.*
+public/hot
+public/build
+storage/logs/*
+storage/app/qa
+storage/framework/*
+database/*.sqlite*
+.phpunit.cache
+tests
+README.md

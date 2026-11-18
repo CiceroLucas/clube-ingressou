@@ -1,0 +1,55 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    APP_URL: http://localhost:8000
+    DB_CONNECTION: sqlite
+    DB_DATABASE: /var/www/html/database/persistent/database.sqlite
+    CACHE_STORE: redis
+    REDIS_HOST: redis
+    QUEUE_CONNECTION: database
+    SESSION_DRIVER: database
+  volumes:
+    - sqlite:/var/www/html/database/persistent
+    - storage:/var/www/html/storage
+  depends_on:
+    redis:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=5", "--timeout=100", "--sleep=1"]
+    depends_on:
+      app:
+        condition: service_healthy
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      app:
+        condition: service_healthy
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  sqlite:
+  storage:
+  redis:
